@@ -170,6 +170,7 @@ mod mac {
         fn IOServiceGetMatchingServices(main_port: u32, matching: Ref, iter: *mut u32) -> i32;
         fn IOIteratorNext(iter: u32) -> u32;
         fn IOObjectRelease(obj: u32) -> i32;
+        fn IORegistryEntryGetRegistryEntryID(entry: u32, id: *mut u64) -> i32;
         fn IOHIDDeviceCreate(allocator: Ref, service: u32) -> Ref;
         fn IOHIDDeviceOpen(device: Ref, options: u32) -> i32;
         fn IOHIDDeviceGetProperty(device: Ref, key: Ref) -> Ref;
@@ -220,8 +221,24 @@ mod mac {
         fn CFRelease(obj: Ref);
     }
 
-    /// Every HID interface of the Edge's touch controller.
+    /// Every HID interface of the Edge's touch controller, opened.
     unsafe fn touch_devices() -> Vec<Ref> {
+        touch_services(true).into_iter().map(|(dev, _)| dev).collect()
+    }
+
+    /// The registry IDs of the Edge's touch interfaces, sorted. When the
+    /// panel drops off USB and comes back (sleep / wake, a cable blip),
+    /// macOS makes new interfaces with new IDs, even if it happens between
+    /// two checks.
+    unsafe fn touch_ids() -> Vec<u64> {
+        let mut ids: Vec<u64> = touch_services(false).into_iter().map(|(_, id)| id).collect();
+        ids.sort_unstable();
+        ids
+    }
+
+    /// (device, registry ID) for each touch interface. `open: false` skips
+    /// creating the device objects (they're null).
+    unsafe fn touch_services(open: bool) -> Vec<(Ref, u64)> {
         let matching = IOServiceMatching(c"IOHIDDevice".as_ptr());
         if matching.is_null() {
             return vec![];
@@ -241,9 +258,15 @@ mod mac {
             if service == 0 {
                 break;
             }
-            let dev = IOHIDDeviceCreate(std::ptr::null_mut(), service);
-            if !dev.is_null() {
-                out.push(dev);
+            let mut id = 0u64;
+            IORegistryEntryGetRegistryEntryID(service, &mut id);
+            if !open {
+                out.push((std::ptr::null_mut(), id));
+            } else {
+                let dev = IOHIDDeviceCreate(std::ptr::null_mut(), service);
+                if !dev.is_null() {
+                    out.push((dev, id));
+                }
             }
             IOObjectRelease(service);
         }
@@ -303,6 +326,7 @@ mod mac {
                 // touch digitizer, a mouse-emulation interface, a vendor one).
                 // Each must be seized on its own, or macOS keeps getting
                 // touches from whichever one is left and moves the main pointer.
+                let ids = touch_ids();
                 let devices = touch_devices();
                 if devices.is_empty() {
                     super::set_status(super::TouchStatus::Failed("touchscreen not found".into()));
@@ -348,8 +372,8 @@ mod mac {
                         super::TouchStatus::Failed(format!("{:#x}", last.iter().flatten().find(|r| **r != 0).unwrap_or(&0)))
                     });
                     std::thread::sleep(Duration::from_secs(3));
-                    if touch_devices().len() != devices.len() {
-                        break; // unplugged while waiting; start over
+                    if touch_ids() != ids {
+                        break; // unplugged or replaced while waiting; start over
                     }
                 }
                 if seized.iter().all(|s| *s) {
@@ -374,9 +398,20 @@ mod mac {
                             }
                         }
                         ticks += 1;
-                        if ticks % 375 == 0 && touch_devices().is_empty() {
-                            crate::log("touch: Edge touchscreen unplugged; waiting for it to come back");
-                            break;
+                        // The interfaces we seized must still be the ones macOS
+                        // has. New ones (the panel reconnected between checks)
+                        // aren't seized, so their touches would go to the main
+                        // display: let go and take the new ones over.
+                        if ticks % 375 == 0 {
+                            let now = touch_ids();
+                            if now != ids {
+                                crate::log(if now.is_empty() {
+                                    "touch: Edge touchscreen unplugged; waiting for it to come back"
+                                } else {
+                                    "touch: Edge touchscreen reconnected; taking it over again"
+                                });
+                                break;
+                            }
                         }
                     }
                 }
