@@ -3,7 +3,7 @@
 .agents-dash { grid-template-columns: minmax(0, 400fr) minmax(0, 620fr) minmax(0, 560fr) minmax(0, 980fr); }
 .agents-dash .col { padding: 28px; }
 
-/* Clock and weather, narrower; no hour-by-hour. */
+/* Clock and weather, narrower; the hours wrap onto as many rows as they need. */
 .agents-dash .clock-time { font-size: 112px; gap: 10px; }
 .agents-dash .clock-time small { font-size: 28px; }
 .agents-dash .clock-date { font-size: 26px; }
@@ -11,7 +11,9 @@
 .agents-dash .wx-icon { font-size: 56px; }
 .agents-dash #weather .row { flex-wrap: wrap; }
 .agents-dash #weather .wx-now { flex-basis: 100%; }
-.agents-dash .hours { display: none; }
+.agents-dash .hours { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
+.agents-dash .hours div { font-size: 22px; line-height: 1.15; }
+.agents-dash #weather .sub { font-size: 20px; }
 
 /* To-dos over the launcher. */
 .halves > section { flex: 1 1 0; }
