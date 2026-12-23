@@ -25,6 +25,9 @@ url = "2"
 sha2 = "0.10"
 base64 = "0.22"
 uuid = { version = "1", features = ["v4"] }
+# Agent sessions: read the Copilot and Hermes session databases.
+rusqlite = { version = "0.37", features = ["bundled"] }
+libc = "0.2"
 sysinfo = { version = "0.37", default-features = false, features = ["system", "network"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]

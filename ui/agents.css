@@ -1,0 +1,65 @@
+/* Layout for ui/agents.html, on top of dashboard.css. Same rules: nothing
+   under 18px (section labels aside), touch targets at least 44px. */
+.agents-dash { grid-template-columns: minmax(0, 400fr) minmax(0, 620fr) minmax(0, 560fr) minmax(0, 980fr); }
+.agents-dash .col { padding: 28px; }
+
+/* Clock and weather, narrower; no hour-by-hour. */
+.agents-dash .clock-time { font-size: 112px; gap: 10px; }
+.agents-dash .clock-time small { font-size: 28px; }
+.agents-dash .clock-date { font-size: 26px; }
+.agents-dash .big-num { font-size: 88px; }
+.agents-dash .wx-icon { font-size: 56px; }
+.agents-dash #weather .row { flex-wrap: wrap; }
+.agents-dash #weather .wx-now { flex-basis: 100%; }
+.agents-dash .hours { display: none; }
+
+/* To-dos over the launcher. */
+.halves > section { flex: 1 1 0; }
+.halves #todos { padding-bottom: 20px; }
+.halves #launcher { padding-top: 20px; border-top: 1px solid var(--line); }
+.halves .todo-list li { min-height: 60px; padding: 6px 0; }
+.halves .launch-grid { grid-auto-rows: 128px; gap: 12px; }
+.halves .launch { gap: 6px; border-radius: 20px; font-size: 18px; }
+.halves .launch img { width: 68px; height: 68px; }
+.halves .launch .glyph { height: 68px; font-size: 46px; line-height: 68px; }
+
+/* Agent sessions */
+#agents { gap: 10px; }
+.ag-head { display: flex; align-items: baseline; justify-content: space-between; }
+.ag-totals { font-size: 20px; color: var(--ink-2); }
+.ag-totals b { font-weight: 600; color: var(--ink); }
+.ag-totals .ask { color: #fcd34d; }
+.ag-scroll { overflow-y: auto; min-height: 0; flex: 1; scrollbar-width: none; }
+.ag-group { display: flex; align-items: baseline; gap: 12px; white-space: nowrap; overflow: hidden; margin: 14px 0 2px; font-size: 22px; font-weight: 600; }
+.ag-group:first-child { margin-top: 0; }
+.ag-group span { font-size: 18px; font-weight: 400; color: var(--ink-3); }
+.ag-group .ag-error { color: #fca5a5; }
+.ag-row {
+  display: grid; grid-template-columns: 124px minmax(0, 1fr) 200px; align-items: center; column-gap: 16px; width: 100%; min-height: 64px; padding: 6px 0 6px 12px;
+  border: 0; border-left: 4px solid transparent; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+}
+.ag-state { font-size: 18px; line-height: 1.25; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.ag-state b { display: block; font-size: 20px; font-weight: 600; color: var(--ink-2); }
+.ag-row.working .ag-state b { color: var(--accent); }
+.ag-row.needsYou { border-left-color: #fcd34d; background: rgb(252 211 77 / 0.07); }
+.ag-row.needsYou .ag-state b { color: #fcd34d; }
+.ag-what { min-width: 0; }
+.ag-what > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ag-what .title { font-size: 22px; line-height: 1.25; }
+.ag-what .title i { font-style: normal; color: var(--ink-3); }
+.ag-what small { font-size: 18px; color: var(--ink-2); }
+/* Idle: one line, so what's live and what's waiting get the room. */
+.ag-row.idle { min-height: 50px; padding-top: 2px; padding-bottom: 2px; }
+.ag-row.idle .ag-state b { display: inline; margin-right: 8px; font-size: 18px; color: var(--ink-3); }
+.ag-row.idle .ag-what { display: flex; align-items: baseline; gap: 14px; }
+.ag-row.idle .title { flex: none; max-width: 65%; font-size: 20px; color: var(--ink-2); }
+.ag-row.idle .ag-what small { min-width: 0; color: var(--ink-3); }
+
+/* Context: the bar is the whole window, the tick is the 60% line. */
+.ag-ctx { font-size: 18px; line-height: 1.25; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.ag-ctx p { display: flex; align-items: baseline; justify-content: space-between; }
+.ag-ctx b { font-size: 22px; font-weight: 600; color: var(--ink); }
+.ag-bar { position: relative; height: 10px; margin-top: 4px; border-radius: 4px; background: rgb(255 255 255 / 0.1); }
+.ag-bar i { position: absolute; inset: 0 auto 0 0; min-width: 6px; border-radius: 4px; background: var(--heat); }
+.ag-bar::after { content: ""; position: absolute; left: 60%; top: -3px; bottom: -3px; width: 2px; background: var(--ink-3); }
+.ag-row.edge-pressed { transform: none; opacity: 0.55; }

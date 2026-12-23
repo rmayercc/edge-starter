@@ -8,6 +8,7 @@
 //! `lib.rs`'s `generate_handler!`, plus any permission keys it added to
 //! Info.plist / Entitlements.plist.
 
+pub mod agents;
 pub mod calendar;
 pub mod launcher;
 pub mod now_playing;
@@ -163,4 +164,18 @@ pub async fn calendar_request_access() -> Result<reminders::Access, String> {
 #[tauri::command]
 pub async fn calendar_join(id: String) -> Result<(), String> {
     blocking(move || calendar::join(&id)).await?
+}
+
+// ── Agent sessions ─────────────────────────────────────────────────────────
+
+/// GitHub Copilot, Hermes and Claude Code sessions, grouped by app.
+#[tauri::command]
+pub async fn agent_sessions() -> Result<Vec<agents::Group>, String> {
+    blocking(agents::list).await
+}
+
+/// Open a session in its app: "copilot" | "hermes" | "claude", and its id.
+#[tauri::command]
+pub async fn agent_open(app: String, id: String) -> Result<(), String> {
+    blocking(move || agents::open(&app, &id)).await?
 }
