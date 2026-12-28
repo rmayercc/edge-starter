@@ -22,7 +22,18 @@ use serde_json::{json, Value};
 
 /// Run blocking work (AppleScript, EventKit, HTTP) off the main thread.
 async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Result<T, String> {
-    tauri::async_runtime::spawn_blocking(f).await.map_err(|e| e.to_string())
+    tauri::async_runtime::spawn_blocking(|| pooled(f)).await.map_err(|e| e.to_string())
+}
+
+/// Run `f` in its own autorelease pool. The worker threads have none, so what
+/// macOS autoreleases there is only freed when the thread exits, and steady
+/// polling keeps it from ever exiting. Calendar connections then pile up until
+/// EventKit refuses new ones and reports access as "not determined".
+fn pooled<T>(f: impl FnOnce() -> T) -> T {
+    #[cfg(target_os = "macos")]
+    return objc2::rc::autoreleasepool(|_| f());
+    #[cfg(not(target_os = "macos"))]
+    f()
 }
 
 // ── Now playing + Spotify ──────────────────────────────────────────────────
@@ -178,4 +189,22 @@ pub async fn agent_sessions() -> Result<Vec<agents::Group>, String> {
 #[tauri::command]
 pub async fn agent_open(app: String, id: String) -> Result<(), String> {
     blocking(move || agents::open(&app, &id)).await?
+}
+
+#[cfg(all(test, target_os = "macos"))]
+mod tests {
+    use objc2::rc::{Retained, Weak};
+    use objc2_foundation::NSObject;
+
+    #[test]
+    fn pooled_frees_autoreleased_objects() {
+        let weak = super::pooled(|| {
+            let obj = NSObject::new();
+            let weak = Weak::from_retained(&obj);
+            let _ = Retained::autorelease_ptr(obj);
+            assert!(weak.load().is_some());
+            weak
+        });
+        assert!(weak.load().is_none());
+    }
 }
