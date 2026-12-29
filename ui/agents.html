@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Edge Dashboard: agents</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="dashboard.css" />
+  <link rel="stylesheet" href="agents.css" />
+</head>
+<body>
+  <!-- The dashboard with agent sessions, laid out for 2560x720:
+       400 | 620 | 560 | 980. The original is index.html; "Agents layout" in
+       the menu bar switches between them. Both use the same cards. -->
+  <main class="dash agents-dash">
+    <div class="col stack">
+      <section id="clock"><div class="body"></div></section>
+      <section id="weather"><p class="label">Weather</p><div class="body"></div></section>
+      <p class="touch-warning" id="touch-status" hidden></p>
+    </div>
+    <section class="col" id="calendar"><p class="label">Calendar</p><div class="body"></div></section>
+    <div class="col stack halves">
+      <section id="todos"><p class="label">To-dos</p><div class="body"></div></section>
+      <section id="launcher"><p class="label">Launcher</p><div class="body"></div></section>
+    </div>
+    <section class="col" id="agents">
+      <div class="ag-head"><p class="label">Agents</p><p class="ag-totals"></p></div>
+      <div class="body"></div>
+    </section>
+  </main>
+  <script src="touch.js"></script>
+  <script src="examples/util.js"></script>
+  <script src="examples/clock.js"></script>
+  <script src="examples/weather.js"></script>
+  <script src="examples/launcher.js"></script>
+  <script src="examples/todos.js"></script>
+  <script src="examples/calendar.js"></script>
+  <script src="examples/agents.js"></script>
+  <script src="dashboard.js"></script>
+</body>
+</html>

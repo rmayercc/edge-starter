@@ -111,6 +111,30 @@ pub(crate) fn show_on_edge(app: &tauri::AppHandle) {
     }
 }
 
+/// Which dashboard to show: the one with agent sessions (`agents.html`) or the
+/// original (`index.html`). "Agents layout" in the menu bar switches; the choice
+/// is kept in ~/Library/Application Support/edge-starter/layout.
+fn layout_file() -> PathBuf {
+    dirs::config_dir().unwrap_or_default().join("edge-starter/layout")
+}
+
+pub(crate) fn agents_layout() -> bool {
+    std::fs::read_to_string(layout_file()).map_or(true, |s| s.trim() != "classic")
+}
+
+fn layout_page(agents: bool) -> &'static str {
+    if agents { "agents.html" } else { "index.html" }
+}
+
+pub(crate) fn set_agents_layout(app: &tauri::AppHandle, agents: bool) {
+    if let Err(e) = std::fs::write(layout_file(), if agents { "agents" } else { "classic" }) {
+        log(&format!("layout: couldn't save the choice: {e}"));
+    }
+    if let Some(win) = app.get_webview_window("main") {
+        let _ = win.eval(format!("location.replace('{}')", layout_page(agents)));
+    }
+}
+
 /// Bring this app forward with its window focused, so the keyboard types into
 /// the text field the user tapped. Called from ui/touch.js.
 #[tauri::command]
@@ -154,6 +178,8 @@ pub fn run() {
             examples::calendar_events,
             examples::calendar_request_access,
             examples::calendar_join,
+            examples::agent_sessions,
+            examples::agent_open,
         ])
         .setup(|app| {
             let _ = APP.set(app.handle().clone());
@@ -186,7 +212,7 @@ pub fn run() {
                 let _ = win.eval(format!("window.__edgeTouch&&window.__edgeTouch('{kind}',{x:.1},{y:.1})"));
             });
 
-            let win = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+            let win = WebviewWindowBuilder::new(app, "main", WebviewUrl::App(layout_page(agents_layout()).into()))
                 .title("Edge Starter")
                 .decorations(false)
                 .background_color(tauri::window::Color(0, 0, 0, 255))

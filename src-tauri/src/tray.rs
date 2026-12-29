@@ -23,16 +23,18 @@ pub fn set_status(text: &str) {
 pub fn build(app: &AppHandle) -> tauri::Result<()> {
     let status = MenuItem::with_id(app, "status", "Waiting for the Edge", false, None::<&str>)?;
     let show = MenuItem::with_id(app, "show", "Show on Edge", true, None::<&str>)?;
+    let agents = CheckMenuItem::with_id(app, "agents", "Agents layout", true, crate::agents_layout(), None::<&str>)?;
     let at_login = app.autolaunch().is_enabled().unwrap_or(false);
     let login = CheckMenuItem::with_id(app, "login", "Open at login", true, at_login, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit Edge Starter", true, None::<&str>)?;
     let menu = Menu::with_items(
         app,
-        &[&status, &PredefinedMenuItem::separator(app)?, &show, &login, &PredefinedMenuItem::separator(app)?, &quit],
+        &[&status, &PredefinedMenuItem::separator(app)?, &show, &agents, &login, &PredefinedMenuItem::separator(app)?, &quit],
     )?;
     let _ = STATUS.set(status);
 
     let login_item = login.clone();
+    let agents_item = agents.clone();
     TrayIconBuilder::with_id("edge-starter")
         .icon(Image::from_bytes(include_bytes!("../icons/tray.png"))?)
         .icon_as_template(true)
@@ -41,6 +43,11 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
         .show_menu_on_left_click(true)
         .on_menu_event(move |app, event| match event.id().as_ref() {
             "show" => crate::show_on_edge(app),
+            "agents" => {
+                let on = !crate::agents_layout();
+                crate::set_agents_layout(app, on);
+                let _ = agents_item.set_checked(on);
+            }
             "login" => {
                 let auto = app.autolaunch();
                 let on = !auto.is_enabled().unwrap_or(false);

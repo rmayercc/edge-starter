@@ -83,6 +83,9 @@ Open **ui/examples.html** (there's a link on the demo page) for five working exa
 | This Mac | CPU, memory and network, sampled every 2 seconds. | None. |
 | Calendar | Today's and tomorrow's meetings from the macOS Calendar app (EventKit), with a Join button for Teams, Zoom, Meet and Webex links. Refreshes when the calendar changes. | Tap "Show my calendar"; macOS asks once. |
 | Launcher | A grid of big buttons with real app and folder icons: open an app, a folder, a URL, a macOS Shortcut or a shell command. | Edit `~/Library/Application Support/edge-starter/launcher.json` (seeded on first run, reloads on save). The format is at the top of `src-tauri/src/examples/launcher.rs`. |
+| Agent sessions | What GitHub Copilot, Hermes and Claude Code are working on, what is waiting on you, and how full each context is (green to orange to red, fully red from 55%). Tap a row to open that session in its app. On `ui/agents.html`. | None. Reads those apps' local files, read-only. |
+
+**Two layouts.** `ui/agents.html` adds the agent sessions and stacks to-dos over the launcher; `ui/index.html` is the original dashboard. Switch any time with **Agents layout** in the menu bar.
 
 The permission prompts need matching keys in `src-tauri/Info.plist` and `src-tauri/Entitlements.plist` (hardened runtime). Remove the keys for examples you delete.
 
