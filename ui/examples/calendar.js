@@ -6,6 +6,7 @@
   const body = document.querySelector("#calendar .body");
   const { invoke, esc } = window.ex;
   const SOON = 5 * 60 * 1000; // Join stands out this long before the start
+  const DAY = 24 * 60 * 60 * 1000;
   let events = null;
 
   const time = (ms) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -16,12 +17,27 @@
     return d.getTime();
   };
 
+  // Out-of-office and the like often come through as one long timed event
+  // (midnight to midnight in someone else's time zone). A day or longer with
+  // nothing to join goes with the all-day events, not the meetings.
+  const spansDays = (e) => !e.allDay && !e.join && (e.end - e.start) * 1000 >= DAY;
+
+  function chip(e, lo, hi, now) {
+    const [start, end] = [e.start * 1000, e.end * 1000];
+    const part = e.allDay ? ""
+      : end < hi ? `until ${time(end)}`
+      : start > lo && start > now ? `from ${time(start)}`
+      : "";
+    return `<b>${esc(e.title)}${part ? ` <small>${part}</small>` : ""}</b>`;
+  }
+
   function row(e, now) {
     const [start, end] = [e.start * 1000, e.end * 1000];
     const live = start <= now && now < end;
     const soon = !live && start - now <= SOON && start > now;
     const mins = Math.ceil((start - now) / 60000);
-    const status = live ? `In progress · ends ${time(end)}`
+    const day = end > midnight(1) ? `${new Date(end).toLocaleDateString(undefined, { weekday: "short" })} ` : "";
+    const status = live ? `In progress · ends ${day}${time(end)}`
       : start > now && mins <= 60 ? `Starts in ${mins} min`
       : "";
     const where = e.location || e.calendar;
@@ -45,16 +61,16 @@
       return {
         name: offset ? "Tomorrow" : "Today",
         date: new Date(lo).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }),
-        allDay: on.filter((e) => e.allDay),
+        allDay: on.filter((e) => e.allDay || (spansDays(e) && e.end * 1000 > now)).map((e) => chip(e, lo, hi, now)),
         // Meetings that are over drop off the list.
-        timed: on.filter((e) => !e.allDay && e.end * 1000 > now),
+        timed: on.filter((e) => !e.allDay && !spansDays(e) && e.end * 1000 > now),
       };
     });
     const scroller = body.querySelector(".cal-scroll");
     const top = scroller ? scroller.scrollTop : 0;
     body.innerHTML = `<div class="cal-scroll">${days.map((d) => `
       <h2 class="cal-day">${d.name}<span>${d.date}</span></h2>
-      ${d.allDay.length ? `<p class="cal-allday"><span>All day</span>${d.allDay.map((e) => `<b>${esc(e.title)}</b>`).join("")}</p>` : ""}
+      ${d.allDay.length ? `<p class="cal-allday"><span>All day</span>${d.allDay.join("")}</p>` : ""}
       ${d.timed.map((e) => row(e, now)).join("") || `<p class="cal-none">${d.name === "Today" ? "Nothing else today." : "Nothing scheduled."}</p>`}`).join("")}</div>`;
     body.querySelector(".cal-scroll").scrollTop = top;
   }
